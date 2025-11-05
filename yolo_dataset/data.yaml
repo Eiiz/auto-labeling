@@ -1,0 +1,18 @@
+# YOLOv11 Dataset Configuration
+path: C:\Users\VinIF User\Desktop\Khang\Robot_eWalk\auto-labeling\yolo_dataset
+train: images
+val: images
+
+# Classes
+names:
+  0: object
+  1: bangkeo
+  2: chen
+  3: chiakhoa
+  4: dia
+  5: giay
+  6: dungcu
+  7: servo
+
+# Number of classes
+nc: 8

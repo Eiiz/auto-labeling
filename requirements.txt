@@ -1,0 +1,21 @@
+# Core dependencies
+opencv-python>=4.8.0
+numpy>=1.24.0
+PyYAML>=6.0
+
+# Deep Learning
+torch>=2.0.0
+torchvision>=0.15.0
+ultralytics>=8.0.0
+
+# MediaPipe for hand landmarks
+mediapipe>=0.10.0
+
+# Segment Anything Model (SAM)
+# Install via: pip install git+https://github.com/facebookresearch/segment-anything.git
+# Or: pip install segment-anything
+segment-anything
+
+# Optional: for better performance
+# opencv-contrib-python>=4.8.0  # Uncomment if needed
+
