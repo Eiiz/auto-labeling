@@ -38,11 +38,11 @@ _train_temp.py
 *.rar
 *.zip
 
-# Data directories (optional - uncomment if you don't want to track data)
-# recordings/
-# final_results/
-# yolo_dataset/
-# yolo_dataset_split/
+# Data directories (large files - do not track)
+recordings/
+final_results/
+yolo_dataset/
+yolo_dataset_split/
 runs/
 
 # Model files (large files - uncomment if you don't want to track)
