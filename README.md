@@ -101,10 +101,21 @@ See `docs/QUICKSTART.md` for 5-minute setup guide.
 1. **Record** - Capture video of hand holding object
 2. **Extract** - Smart frame extraction (similarity filtering)
 3. **Process** - YOLO (hand) + MediaPipe (landmarks) + SAM (segmentation)
-4. **Export** - Generate YOLO polygon annotations
-5. **Split** - 80/20 train/val split
-6. **Train** - YOLOv11 segmentation model
-7. **Inference** - Real-time detection
+4. **Hybrid Detection** - Hole detection + Region growing (NEW! 🎯)
+5. **Export** - Generate YOLO polygon annotations
+6. **Split** - 80/20 train/val split
+7. **Train** - YOLOv11 segmentation model
+8. **Inference** - Real-time detection
+
+### ✨ NEW: Hybrid Approach (Step 8)
+
+Kết hợp 2 phương pháp:
+- **Hole Detection**: Tìm object trong holes của hand mask
+- **Region Growing**: Lan tỏa từ holes theo color similarity (LAB color space)
+
+→ Kết quả: Phát hiện object hoàn chỉnh hơn, kể cả khi nhô ra ngoài tay!
+
+📖 Chi tiết: [HYBRID_APPROACH_README.md](HYBRID_APPROACH_README.md)
 
 ## 🛠️ Requirements
 

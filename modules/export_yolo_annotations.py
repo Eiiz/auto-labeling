@@ -85,6 +85,49 @@ def extract_object_contours_from_step7(step7_img_path: str) -> list:
     return object_contours
 
 
+def extract_object_contours_from_step8_hybrid(step8_img_path: str) -> list:
+    """
+    Phân tích ảnh Step 8 (HYBRID) để extract OBJECT contours
+    
+    Step 8 có:
+    - Hand contour: viền xanh lá (không cần)
+    - Object contours: viền VÀNG/CYAN (255, 255, 0) - CẦN LABEL
+    - Overlay màu vàng cho objects
+    
+    Returns:
+        list of object contours
+    """
+    step8_img = cv2.imread(step8_img_path)
+    
+    if step8_img is None:
+        return []
+    
+    h, w = step8_img.shape[:2]
+    
+    # Tìm viền VÀNG (yellow/cyan) - object contours
+    # Yellow: B=0, G=255, R=255
+    hsv = cv2.cvtColor(step8_img, cv2.COLOR_BGR2HSV)
+    
+    # Mask cho màu vàng
+    # HSV: Hue ~20-30 (vàng), Saturation high, Value high
+    lower_yellow = np.array([20, 100, 100])
+    upper_yellow = np.array([40, 255, 255])
+    yellow_mask = cv2.inRange(hsv, lower_yellow, upper_yellow)
+    
+    # Clean mask
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    yellow_mask = cv2.morphologyEx(yellow_mask, cv2.MORPH_CLOSE, kernel)
+    yellow_mask = cv2.morphologyEx(yellow_mask, cv2.MORPH_DILATE, kernel, iterations=2)
+    
+    # Find contours
+    contours, _ = cv2.findContours(yellow_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    
+    # Filter contours by area
+    object_contours = [c for c in contours if cv2.contourArea(c) > 300]
+    
+    return object_contours
+
+
 def contour_to_yolo_polygon(contour: np.ndarray, img_width: int, img_height: int, simplify: bool = True) -> list:
     """
     Convert OpenCV contour to YOLO polygon format (normalized vertices)
@@ -134,7 +177,7 @@ def format_yolo_segmentation_line(class_id: int, polygon: list) -> str:
 
 
 def export_annotations(batch_dir: str, output_images_dir: str, output_labels_dir: str, 
-                       class_id: int, class_name: str, start_idx: int = 1):
+                       class_id: int, class_name: str, start_idx: int = 1, use_step8: bool = True):
     """
     Export ONLY OBJECT annotations from batch processing results to YOLO segmentation format
     
@@ -145,6 +188,7 @@ def export_annotations(batch_dir: str, output_images_dir: str, output_labels_dir
         class_id: Class ID to assign to objects
         class_name: Class name (for naming files)
         start_idx: Starting index for naming (default 1)
+        use_step8: Use Step 8 (hybrid) instead of Step 7 (default True)
     """
     os.makedirs(output_images_dir, exist_ok=True)
     os.makedirs(output_labels_dir, exist_ok=True)
@@ -164,11 +208,16 @@ def export_annotations(batch_dir: str, output_images_dir: str, output_labels_dir
     for img_path in original_images:
         base_name = os.path.basename(img_path).replace("_1.jpg", "")
         
-        # Tìm Step 7 (có object contours màu tím)
-        step7_path = img_path.replace("_1.jpg", "_7.jpg")
+        # Tìm Step 8 (hybrid) hoặc Step 7 (fallback)
+        if use_step8:
+            step_path = img_path.replace("_1.jpg", "_8.jpg")
+            step_name = "step8"
+        else:
+            step_path = img_path.replace("_1.jpg", "_7.jpg")
+            step_name = "step7"
         
-        if not os.path.exists(step7_path):
-            print(f"Bỏ qua {base_name}: thiếu step7")
+        if not os.path.exists(step_path):
+            print(f"Bỏ qua {base_name}: thiếu {step_name}")
             skipped_count += 1
             continue
         
@@ -181,8 +230,11 @@ def export_annotations(batch_dir: str, output_images_dir: str, output_labels_dir
         
         h, w = img.shape[:2]
         
-        # Extract OBJECT contours từ Step 7 (viền tím)
-        object_contours = extract_object_contours_from_step7(step7_path)
+        # Extract OBJECT contours từ Step 8 (hybrid) hoặc Step 7
+        if use_step8:
+            object_contours = extract_object_contours_from_step8_hybrid(step_path)
+        else:
+            object_contours = extract_object_contours_from_step7(step_path)
         
         # Nếu không có object thì skip
         if len(object_contours) == 0:
@@ -254,6 +306,8 @@ def main():
     parser.add_argument("--output", type=str, default="yolo_dataset", help="Output directory (default: yolo_dataset/)")
     parser.add_argument("--class-name", type=str, default="object", help="Class name for this batch (default: object)")
     parser.add_argument("--start-idx", type=int, default=None, help="Starting index for naming (default: auto-detect)")
+    parser.add_argument("--use-step8", action="store_true", default=True, help="Use Step 8 (hybrid) instead of Step 7 (default: True)")
+    parser.add_argument("--use-step7", dest="use_step8", action="store_false", help="Use Step 7 instead of Step 8")
     args = parser.parse_args()
     
     batch_dir = args.batch_dir
@@ -316,9 +370,13 @@ def main():
         else:
             start_idx = 1
     
+    # Print which step is being used
+    step_name = "Step 8 (HYBRID: Region Growing)" if args.use_step8 else "Step 7 (Hole Detection)"
+    print(f"📌 Using: {step_name}\n")
+    
     # Export annotations
     count = export_annotations(batch_dir, output_images_dir, output_labels_dir, 
-                               class_id, class_name, start_idx)
+                               class_id, class_name, start_idx, use_step8=args.use_step8)
     
     if count > 0:
         # Update data.yaml with all classes
